@@ -95,8 +95,10 @@
                     window.dataLayer.push(arguments);
                 };
                 window.gtag("js", new Date());
-                window.gtag("config", measurementId, {
+                window.gtag("config", measurementId, { send_page_view: false });
+                window.gtag("event", "page_view", {
                     page_location: window.location.origin + window.location.pathname,
+                    page_title: document.title,
                     page_referrer: document.referrer ? new URL(document.referrer).origin : "",
                 });
 

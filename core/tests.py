@@ -30,6 +30,8 @@ class PolicyPageTests(TestCase):
         self.assertContains(response, "Decline")
         self.assertContains(response, "data-cookie-preferences")
         self.assertContains(response, "window.nexra.trackEvent")
+        self.assertContains(response, "send_page_view: false")
+        self.assertContains(response, '"page_view"')
         self.assertNotContains(
             response,
             'src="https://www.googletagmanager.com/gtag/js',
