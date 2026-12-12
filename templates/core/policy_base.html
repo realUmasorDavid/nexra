@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<article class="bg-stark-white px-margin-mobile py-12 text-pitch-black md:px-margin-desktop md:py-16">
+    <div class="mx-auto max-w-3xl">
+        <p class="mb-3 font-mono text-label-caps uppercase tracking-widest text-outline">NEXRA / Customer information</p>
+        <h1 class="mb-4 font-display text-headline-lg tracking-tight md:text-display-lg">{% block policy_title %}{% endblock %}</h1>
+        <p class="mb-10 font-mono text-xs uppercase tracking-widest text-outline">Last updated: December 12, 2026</p>
+        <div class="space-y-8 font-body text-body-md leading-relaxed">
+            {% block policy_content %}{% endblock %}
+        </div>
+    </div>
+</article>
+{% endblock %}

@@ -13,15 +13,21 @@
         </div>
 
         <nav class="flex flex-wrap justify-center gap-8 md:gap-12">
-            <a href=""
+            <a href="{% url 'core:privacy_policy' %}"
                 class="font-mono text-label-caps text-outline hover:text-stark-white underline decoration-1 underline-offset-4 transition-colors">Privacy
                 Policy</a>
-            <a href=""
+            <a href="{% url 'core:terms_of_service' %}"
                 class="font-mono text-label-caps text-outline hover:text-stark-white underline decoration-1 underline-offset-4 transition-colors">Terms
                 of Service</a>
-            <a href=""
+            <a href="{% url 'core:shipping_returns' %}"
                 class="font-mono text-label-caps text-outline hover:text-stark-white underline decoration-1 underline-offset-4 transition-colors">Shipping
                 &amp; Returns</a>
+            {% if GA_MEASUREMENT_ID %}
+            <button type="button" data-cookie-preferences
+                class="font-mono text-label-caps text-outline hover:text-stark-white underline decoration-1 underline-offset-4 transition-colors">
+                Cookie preferences
+            </button>
+            {% endif %}
         </nav>
 
         <div class="flex items-center gap-6">

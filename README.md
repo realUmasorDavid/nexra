@@ -48,3 +48,42 @@ python manage.py collectstatic
 
 `collectstatic` uploads static assets to the static bucket. Both buckets must
 be public for the generated asset URLs to work.
+
+# Google Analytics
+
+To enable Google Analytics 4:
+
+1. Create a GA4 property and add a web data stream for your deployed website in
+   Google Analytics.
+2. Copy the stream's Measurement ID (it begins with `G-`).
+3. Set `GA_MEASUREMENT_ID=G-XXXXXXXXXX` in the server environment and restart
+   the application.
+
+The site does not load Google Analytics until a visitor accepts analytics in
+the consent prompt. Visitors can decline or reopen the prompt from the footer's
+Cookie preferences control. Leave `GA_MEASUREMENT_ID` unset to keep analytics
+disabled. Update your Google Analytics data-retention and privacy settings as
+appropriate for your business and the regions you serve.
+
+With analytics consent, the storefront records GA4 ecommerce events for
+`view_item`, `add_to_cart`, `view_cart`, `remove_from_cart`, `begin_checkout`,
+and `purchase`. Purchase events are sent only for confirmed paid orders and
+include product/order totals, not customer contact details.
+
+# Store policies
+
+The Privacy Policy, Terms of Service, and Shipping & Returns pages are linked
+from the site footer. The returns page currently contains a proposed 7-day
+change-of-mind return policy; confirm that it matches your actual operations
+and have the policies reviewed for the markets where you sell before launch.
+Add a business address when you have one and update the policy pages if your
+contact, shipping, or returns practices change.
+
+# Checkout price validation
+
+Checkout totals are calculated from active product variant prices, server-side
+shipping rates, and the server-side service fee. If a cart's displayed item
+price no longer matches the current catalog price, checkout updates that
+cart's price and asks the customer to review the revised total before
+initializing payment. Paystack's confirmed amount is checked against the
+persisted order total before an order is marked paid.

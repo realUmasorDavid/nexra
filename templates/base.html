@@ -29,6 +29,12 @@
 
     {% block extra_head %}{% endblock %}
 </head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KLGPXRV8"></script>
+<script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+</script>
 
 <body class="bg-pitch-black selection:bg-stark-white selection:text-pitch-black overlay-x-hidden">
 
@@ -40,7 +46,34 @@
 
     {% include "partials/footer.html" %}
 
+    {% if GA_MEASUREMENT_ID %}
+    <section id="analytics-consent" class="fixed bottom-4 left-4 right-4 z-[60] mx-auto hidden max-w-2xl border border-muted-steel bg-pitch-black p-6 text-stark-white shadow-xl"
+        role="region" aria-labelledby="analytics-consent-title" data-analytics-consent
+        data-measurement-id="{{ GA_MEASUREMENT_ID }}">
+        <h2 id="analytics-consent-title" class="font-display text-headline-md">Your privacy choices</h2>
+        <p class="mt-2 font-body text-sm text-outline">
+            With your permission, Google Analytics helps us understand how visitors use NEXRA.
+            It uses cookies and similar technologies. You can accept or decline; you can change
+            your choice at any time using Cookie preferences.
+            <a href="{% url 'core:privacy_policy' %}" class="underline underline-offset-4">Read our Privacy Policy</a>.
+        </p>
+        <div class="mt-4 flex flex-wrap gap-3">
+            <button type="button" data-analytics-accept
+                class="bg-stark-white px-5 py-3 font-mono text-label-caps uppercase tracking-widest text-pitch-black">
+                Accept analytics
+            </button>
+            <button type="button" data-analytics-decline
+                class="border border-muted-steel px-5 py-3 font-mono text-label-caps uppercase tracking-widest text-stark-white">
+                Decline
+            </button>
+        </div>
+    </section>
+    {% endif %}
+
     <script src="{% static 'js/main.js' %}"></script>
+    {% if GA_MEASUREMENT_ID %}
+    <script src="{% static 'js/analytics-consent.js' %}" defer></script>
+    {% endif %}
     {% block extra_scripts %}{% endblock %}
 </body>
 

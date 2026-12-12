@@ -207,6 +207,24 @@ class PaystackWebhookTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.variant.stock, 3)
         self.assertEqual(self.order.payment_status, "paid")
+        success_url = reverse(
+            "orders:order_success",
+            kwargs={"order_id": self.order.order_id},
+        )
+        success_page = self.client.get(success_url)
+        self.assertTrue(success_page.context["should_track_purchase"])
+        self.assertEqual(
+            success_page.context["purchase_event"]["currency"],
+            "NGN",
+        )
+        self.assertNotIn("email", success_page.context["purchase_event"])
+
+        refreshed_success_page = self.client.get(success_url)
+        self.assertFalse(refreshed_success_page.context["should_track_purchase"])
+        self.assertNotContains(
+            refreshed_success_page,
+            'id="purchase-event-data"',
+        )
 
     @patch("orders.views.requests.post")
     def test_checkout_uses_server_prices_and_persists_shipping_breakdown(
@@ -234,7 +252,7 @@ class PaystackWebhookTests(TestCase):
                             "product_id": self.variant.product_id,
                             "variant_id": self.variant.pk,
                             "quantity": 2,
-                            "price": "1.00",
+                            "price": "25.00",
                             "name": "Test Tee",
                         }
                     ],
@@ -256,3 +274,66 @@ class PaystackWebhookTests(TestCase):
             paystack_post.call_args.kwargs["json"]["amount"],
             2205000,
         )
+
+    @patch("orders.views.requests.post")
+    def test_checkout_rejects_stale_client_price_before_initializing_payment(
+        self,
+        paystack_post,
+    ):
+        response = self.client.post(
+            reverse("orders:process_checkout"),
+            data=json.dumps(
+                {
+                    "full_name": "Test Customer",
+                    "email": "customer@example.com",
+                    "phone": "08000000000",
+                    "address": "1 Test Street",
+                    "city": "Lagos",
+                    "state": "Lagos",
+                    "shipping_type": "local",
+                    "cart_items": [
+                        {
+                            "variant_id": self.variant.pk,
+                            "quantity": 2,
+                            "price": "1.00",
+                        }
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertTrue(response.json()["price_changed"])
+        self.assertEqual(
+            response.json()["current_prices"],
+            [{"variant_id": self.variant.pk, "price": "25.00"}],
+        )
+        self.assertEqual(Order.objects.count(), 1)
+        paystack_post.assert_not_called()
+
+    def test_checkout_requires_a_valid_client_price_to_confirm_the_displayed_total(self):
+        response = self.client.post(
+            reverse("orders:process_checkout"),
+            data=json.dumps(
+                {
+                    "full_name": "Test Customer",
+                    "email": "customer@example.com",
+                    "phone": "08000000000",
+                    "address": "1 Test Street",
+                    "city": "Lagos",
+                    "state": "Lagos",
+                    "shipping_type": "local",
+                    "cart_items": [
+                        {
+                            "variant_id": self.variant.pk,
+                            "quantity": 2,
+                        }
+                    ],
+                }
+            ),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Order.objects.count(), 1)

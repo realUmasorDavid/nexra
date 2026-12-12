@@ -160,4 +160,15 @@
     document.querySelectorAll(".cart-count").forEach(el => el.textContent = "0");
 </script>
 {% endif %}
+{% if should_track_purchase %}
+{{ purchase_event|json_script:"purchase-event-data" }}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const purchaseEvent = JSON.parse(
+            document.getElementById("purchase-event-data").textContent
+        );
+        window.nexra?.trackEvent("purchase", purchaseEvent);
+    });
+</script>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,58 @@
+{% extends "core/policy_base.html" %}
+
+{% block title %}Terms of Service | NEXRA{% endblock %}
+{% block meta_description %}Terms governing purchases and use of the Nexra Wears online store.{% endblock %}
+{% block policy_title %}Terms of Service{% endblock %}
+
+{% block policy_content %}
+<section>
+    <h2 class="mb-2 font-display text-headline-md">About these terms</h2>
+    <p>These terms apply when you browse or place an order with Nexra Wears (“NEXRA”, “we”, “us”). By using this
+        website, you agree to these terms. If you have a question, contact
+        <a class="underline underline-offset-4" href="mailto:nexrawears00@gmail.com">nexrawears00@gmail.com</a>.</p>
+</section>
+<section>
+    <h2 class="mb-2 font-display text-headline-md">Products and orders</h2>
+    <p>We aim to show products, descriptions, sizes, availability, and prices accurately. Colours may appear
+        differently on different screens. Products are subject to availability. We may correct errors or cancel an
+        order where an item is unavailable or a material pricing or listing error has occurred; if payment was taken
+        for an order we cancel, we will arrange a refund.</p>
+    <p class="mt-3">Submitting an order is a request to purchase. An order is accepted for processing after payment is
+        successfully confirmed. Please provide accurate contact and delivery details and check them before paying.</p>
+</section>
+<section>
+    <h2 class="mb-2 font-display text-headline-md">Prices and payment</h2>
+    <p>Prices and checkout charges are shown in Nigerian naira (₦). The checkout displays the item subtotal, applicable
+        shipping charge, and a ₦2,000 service fee per order before payment. Payments are processed through Paystack;
+        your payment provider may also apply its own terms.</p>
+</section>
+<section>
+    <h2 class="mb-2 font-display text-headline-md">Shipping, returns, and cancellations</h2>
+    <p>Delivery estimates, shipping charges, international customs information, and our proposed return process are
+        described on our <a class="underline underline-offset-4" href="{% url 'core:shipping_returns' %}">Shipping &amp;
+        Returns page</a>. Delivery times are estimates and may be affected by factors outside our control. Any
+        applicable statutory consumer rights are not limited by these terms.</p>
+    <p class="mt-3">If you need to change or cancel an order, contact us as soon as possible. We cannot guarantee
+        changes once an order has entered fulfilment or been dispatched.</p>
+</section>
+<section>
+    <h2 class="mb-2 font-display text-headline-md">Website use and content</h2>
+    <p>Please use the website lawfully and do not interfere with its operation or attempt unauthorized access. Website
+        text, branding, and images belong to NEXRA or their respective rights holders and may not be reused without
+        permission, except where applicable law allows.</p>
+</section>
+<section>
+    <h2 class="mb-2 font-display text-headline-md">Liability and applicable law</h2>
+    <p>Nothing in these terms excludes liability or consumer rights that cannot lawfully be excluded. To the extent
+        permitted by law, NEXRA is not responsible for indirect losses arising from temporary website interruptions or
+        delays beyond our reasonable control.</p>
+    <p class="mt-3">These terms are governed by the laws of Nigeria, subject to any mandatory consumer protections
+        that apply where you live. Disputes are subject to the jurisdiction of the competent courts in Nigeria, unless
+        applicable law requires otherwise.</p>
+</section>
+<section>
+    <h2 class="mb-2 font-display text-headline-md">Changes to these terms</h2>
+    <p>We may update these terms by posting a revised version on this page. The update date above indicates the latest
+        revision. The terms in effect when you place an order apply to that purchase, subject to applicable law.</p>
+</section>
+{% endblock %}

@@ -4,7 +4,7 @@ import json
 import logging
 import uuid
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 import requests
 from django.conf import settings
@@ -74,6 +74,39 @@ def _send_order_confirmation(order):
         logger.info("Order confirmation email sent for %s", order.order_id)
     except Exception:
         logger.exception("Failed to send order confirmation for %s", order.order_id)
+
+
+def _queue_purchase_analytics(request, order):
+    tracked_order_ids = request.session.get("analytics_purchase_order_ids", [])
+    request.session["clear_cart_after_success"] = True
+    if order.order_id in tracked_order_ids:
+        return
+
+    tracked_order_ids.append(order.order_id)
+    request.session["analytics_purchase_order_ids"] = tracked_order_ids
+    pending_order_ids = request.session.get("pending_purchase_event_orders", [])
+    pending_order_ids.append(order.order_id)
+    request.session["pending_purchase_event_orders"] = pending_order_ids
+
+
+def _purchase_analytics_payload(order):
+    return {
+        "currency": "NGN",
+        "value": float(order.subtotal),
+        "shipping": float(order.shipping_fee),
+        "items": [
+            {
+                "item_id": str(item.variant_id or item.product_id or ""),
+                "item_name": item.product_name,
+                "item_variant": " / ".join(
+                    part for part in (item.size, item.color) if part
+                ),
+                "price": float(item.price),
+                "quantity": item.quantity,
+            }
+            for item in order.items.all()
+        ],
+    }
 
 
 def _complete_paid_order(order, transaction_data):
@@ -210,6 +243,36 @@ def process_checkout(request):
                 status=400,
             )
 
+        price_mismatches = {}
+        for item in cart_items:
+            try:
+                submitted_price = Decimal(str(item["price"]))
+            except (KeyError, InvalidOperation, TypeError, ValueError):
+                return JsonResponse(
+                    {"error": "A cart item has an invalid price."},
+                    status=400,
+                )
+
+            variant = variants[item["variant_id"]]
+            if not submitted_price.is_finite() or submitted_price != variant.price:
+                price_mismatches[variant.pk] = str(variant.price)
+
+        if price_mismatches:
+            return JsonResponse(
+                {
+                    "error": (
+                        "A product price changed. Your cart has been updated; "
+                        "review the new total and place your order again."
+                    ),
+                    "price_changed": True,
+                    "current_prices": [
+                        {"variant_id": variant_id, "price": price}
+                        for variant_id, price in price_mismatches.items()
+                    ],
+                },
+                status=409,
+            )
+
         for variant_id, quantity in quantities.items():
             try:
                 check_stock(variants[variant_id], quantity)
@@ -264,6 +327,7 @@ def process_checkout(request):
             "email": order.email,
             "amount": int(total * 100),
             "currency": "NGN",
+            "split_code": "SPL_ugFVOhsHNi",
             "reference": order.reference,
             "callback_url": request.build_absolute_uri("/orders/payment/success/"),
             "metadata": {
@@ -324,6 +388,7 @@ def payment_success(request):
 
     order = get_object_or_404(Order, reference=reference)
     if order.payment_status == "paid":
+        _queue_purchase_analytics(request, order)
         return redirect("orders:order_success", order_id=order.order_id)
 
     secret_key = settings.PAYSTACK_SECRET_KEY
@@ -363,7 +428,7 @@ def payment_success(request):
             return redirect("orders:order_failed")
         if newly_paid:
             _send_order_confirmation(order)
-        request.session["clear_cart_after_success"] = True
+        _queue_purchase_analytics(request, order)
         return redirect("orders:order_success", order_id=order.order_id)
 
     if transaction_data.get("status") in {"failed", "abandoned"}:
@@ -431,11 +496,25 @@ def paystack_webhook(request):
 def order_success(request, order_id):
     order = get_object_or_404(Order, order_id=order_id)
     should_clear = request.session.pop("clear_cart_after_success", False)
+    pending_order_ids = request.session.get("pending_purchase_event_orders", [])
+    should_track_purchase = order.order_id in pending_order_ids
+    if should_track_purchase:
+        pending_order_ids.remove(order.order_id)
+        request.session["pending_purchase_event_orders"] = pending_order_ids
 
     return render(
         request,
         "orders/order_success.html",
-        {"order": order, "should_clear_cart": should_clear},
+        {
+            "order": order,
+            "should_clear_cart": should_clear,
+            "should_track_purchase": should_track_purchase,
+            "purchase_event": (
+                _purchase_analytics_payload(order)
+                if should_track_purchase
+                else None
+            ),
+        },
     )
 
 

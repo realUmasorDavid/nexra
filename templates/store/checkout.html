@@ -256,6 +256,28 @@
 
                 const data = await response.json();
 
+                if (data.price_changed && Array.isArray(data.current_prices)) {
+                    const latestPrices = new Map(
+                        data.current_prices.map((item) => [
+                            String(item.variant_id),
+                            Number(item.price),
+                        ]),
+                    );
+                    const updatedCart = getCart().map((item) => {
+                        const latestPrice = latestPrices.get(
+                            String(item.variant_id),
+                        );
+                        return Number.isFinite(latestPrice)
+                            ? { ...item, price: latestPrice }
+                            : item;
+                    });
+                    localStorage.setItem(
+                        "nexra_cart",
+                        JSON.stringify(updatedCart),
+                    );
+                    renderOrderSummary();
+                }
+
                 if (!response.ok) {
                     throw new Error(data.error || "Something went wrong");
                 }
@@ -293,6 +315,26 @@
         // Init
         renderOrderSummary();
         updateCartCount();
+        const cart = getCart();
+        if (cart.length) {
+            const value = cart.reduce(
+                (sum, item) => sum + Number(item.price) * item.quantity,
+                0,
+            );
+            window.nexra?.trackEvent("begin_checkout", {
+                currency: "NGN",
+                value,
+                items: cart.map((item) => ({
+                    item_id: String(item.variant_id),
+                    item_name: item.name,
+                    item_variant: [item.size, item.color]
+                        .filter(Boolean)
+                        .join(" / "),
+                    price: Number(item.price),
+                    quantity: item.quantity,
+                })),
+            });
+        }
     });
 </script>
 {% endblock %}
