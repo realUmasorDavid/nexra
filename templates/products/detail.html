@@ -294,4 +294,88 @@
     ];
 </script>
 <script src="{% static 'js/product-detail.js' %}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const product = window.NEXRA_PRODUCT;
+        const variants = window.NEXRA_VARIANTS || [];
+
+        function getSelectedVariant() {
+            const needsColor = document.querySelectorAll(".color-swatch").length > 0;
+            const needsSize = document.querySelectorAll(".size-btn").length > 0;
+            const selectedColor = document.querySelector(".color-swatch.active")?.dataset.color;
+            const selectedSize = document.querySelector(".size-btn.bg-stark-white")?.dataset.size;
+
+            return variants.find((variant) =>
+                (!needsColor || variant.color === selectedColor) &&
+                (!needsSize || variant.size === selectedSize)
+            );
+        }
+
+        function getCart() {
+            try {
+                return JSON.parse(localStorage.getItem("nexra_cart")) || [];
+            } catch {
+                return [];
+            }
+        }
+
+        const viewedVariant = getSelectedVariant() || variants[0];
+        const viewedPrice = Number(viewedVariant?.price || product.basePrice);
+        window.nexra?.trackEvent("view_item", {
+            currency: "NGN",
+            value: viewedPrice,
+            items: [{
+                item_id: String(viewedVariant?.id || product.id),
+                item_name: product.name,
+                item_category: product.category,
+                item_variant: viewedVariant
+                    ? [viewedVariant.sizeName, viewedVariant.colorName].filter(Boolean).join(" / ")
+                    : "",
+                price: viewedPrice,
+                quantity: 1,
+            }],
+        });
+
+        let addClickSnapshot = null;
+        document.addEventListener("click", (event) => {
+            if (!event.target.closest("#add-to-cart-btn")) return;
+
+            const variant = getSelectedVariant();
+            if (!variant) {
+                addClickSnapshot = null;
+                return;
+            }
+
+            const existing = getCart().find((item) => item.variant_id === variant.id);
+            addClickSnapshot = {
+                variant,
+                previousQuantity: existing?.quantity || 0,
+            };
+        }, true);
+
+        document.getElementById("add-to-cart-btn")?.addEventListener("click", () => {
+            if (!addClickSnapshot) return;
+
+            const { variant, previousQuantity } = addClickSnapshot;
+            addClickSnapshot = null;
+            const updated = getCart().find((item) => item.variant_id === variant.id);
+            const quantity = (updated?.quantity || 0) - previousQuantity;
+            if (quantity <= 0) return;
+
+            const price = Number(variant.price);
+            window.nexra?.trackEvent("add_to_cart", {
+                currency: "NGN",
+                value: price * quantity,
+                items: [{
+                    item_id: String(variant.id),
+                    item_name: product.name,
+                    item_category: product.category,
+                    item_variant: [variant.sizeName, variant.colorName].filter(Boolean).join(" / "),
+                    price,
+                    quantity,
+                }],
+            });
+        });
+    });
+</script>
 {% endblock %}

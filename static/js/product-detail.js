@@ -77,13 +77,12 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (err) {
       console.error("[cart] Could not persist cart to localStorage:", err);
       showToast("Cart couldn't be saved — check browser storage settings");
-      return false;
+      return;
     }
 
     // Re-sync from storage (belt & suspenders — confirms what actually
     // got persisted rather than trusting the in-memory value).
     refreshCartBadge();
-    return true;
   }
 
   // Update the badge immediately from the in-memory cart array, before we
@@ -149,26 +148,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const sizeButtons = document.querySelectorAll(".size-btn");
   if (sizeButtons.length === 1) sizeButtons[0].click();
-
-  const viewedVariant = selectedVariant || variants[0];
-  window.nexra?.trackEvent("view_item", {
-    currency: "NGN",
-    value: Number(viewedVariant?.price || product.basePrice),
-    items: [
-      {
-        item_id: String(viewedVariant?.id || product.id),
-        item_name: product.name,
-        item_category: product.category,
-        item_variant: viewedVariant
-          ? [viewedVariant.sizeName, viewedVariant.colorName]
-              .filter(Boolean)
-              .join(" / ")
-          : "",
-        price: Number(viewedVariant?.price || product.basePrice),
-        quantity: 1,
-      },
-    ],
-  });
 
   function updateSelection() {
     // Need both color and size (if they exist)
@@ -255,27 +234,7 @@ document.addEventListener("DOMContentLoaded", () => {
       showToast();
     }
 
-    if (
-      saveCart(cart) &&
-      typeof window.nexra?.trackEvent === "function"
-    ) {
-      window.nexra.trackEvent("add_to_cart", {
-        currency: "NGN",
-        value: Number(selectedVariant.price) * quantity,
-        items: [
-          {
-            item_id: String(selectedVariant.id),
-            item_name: product.name,
-            item_category: product.category,
-            item_variant: [selectedVariant.sizeName, selectedVariant.colorName]
-              .filter(Boolean)
-              .join(" / "),
-            price: Number(selectedVariant.price),
-            quantity,
-          },
-        ],
-      });
-    }
+    saveCart(cart);
   });
 
   // Initial badge sync on load (single source of truth — no more dead

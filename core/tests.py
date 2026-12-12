@@ -29,12 +29,16 @@ class PolicyPageTests(TestCase):
         self.assertContains(response, "Accept analytics")
         self.assertContains(response, "Decline")
         self.assertContains(response, "data-cookie-preferences")
-        self.assertContains(response, "analytics-consent.js")
-        self.assertNotContains(response, "googletagmanager.com/gtag/js")
+        self.assertContains(response, "window.nexra.trackEvent")
+        self.assertNotContains(
+            response,
+            'src="https://www.googletagmanager.com/gtag/js',
+        )
+        self.assertNotContains(response, "gtm.js?id=")
 
     @override_settings(GA_MEASUREMENT_ID="")
     def test_analytics_is_not_loaded_without_a_measurement_id(self):
         response = self.client.get(reverse("core:privacy_policy"))
 
-        self.assertNotContains(response, "analytics-consent.js")
+        self.assertNotContains(response, "data-analytics-consent")
         self.assertNotContains(response, "data-cookie-preferences")
